@@ -1,0 +1,33 @@
+<%- | String $node_name, String $backend_host, Integer $backend_port, String $web_root | -%>
+# Managed by Puppet - manual edits will be reverted
+server {
+    listen 80 default_server;
+    server_name _;
+
+    root <%= $web_root %>;
+    index index.html;
+
+    # Docker's internal DNS, so backend IPs are re-resolved if a container restarts
+    resolver 127.0.0.11 valid=10s;
+    set $backend "<%= $backend_host %>";
+
+    add_header X-Web-Node "<%= $node_name %>" always;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://$backend:<%= $backend_port %>;
+        proxy_set_header Host $host;
+    }
+
+    location = /health {
+        proxy_pass http://$backend:<%= $backend_port %>/health;
+    }
+
+    location = /node-info {
+        default_type text/plain;
+        return 200 "Page served by web node: <%= $node_name %>\n";
+    }
+}

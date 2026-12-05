@@ -1,0 +1,7 @@
+node_modules/
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log
+.DS_Store

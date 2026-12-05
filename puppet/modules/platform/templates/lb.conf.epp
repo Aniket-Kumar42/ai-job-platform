@@ -1,0 +1,21 @@
+<%- | String $upstream_lines | -%>
+# Managed by Puppet - manual edits will be reverted
+upstream web_cluster {
+<%= $upstream_lines %>
+}
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location / {
+        proxy_pass http://web_cluster;
+        proxy_set_header Host $host;
+        proxy_next_upstream error timeout http_502 http_503;
+    }
+
+    location = /lb-health {
+        default_type text/plain;
+        return 200 "load balancer ok\n";
+    }
+}

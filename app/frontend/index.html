@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Recommendation & Skills Platform</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    textarea { width: 100%; height: 90px; margin: 6px 0 14px; padding: 8px; font: inherit; box-sizing: border-box; }
+    button { padding: 8px 18px; font: inherit; cursor: pointer; }
+    pre { background: #f3f4f6; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    .bar { background: #e5e7eb; border-radius: 6px; height: 18px; margin: 10px 0; }
+    .bar > div { background: #2563eb; height: 100%; border-radius: 6px; width: 0; transition: width .4s; }
+    .meta { font-size: .85rem; color: #6b7280; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>AI Recommendation &amp; Skills Platform</h1>
+  <p>Stand-in UI: paste a resume and a job description to get a skill-match score.</p>
+
+  <label>Resume text</label>
+  <textarea id="resume">Final year CSE student. Skills: JavaScript, React, Node, Express, MongoDB, Git, Docker.</textarea>
+
+  <label>Job description</label>
+  <textarea id="job">Looking for a developer with React, Node, MongoDB, Docker, Terraform and AWS experience.</textarea>
+
+  <button id="go">Analyze</button>
+  <div class="bar"><div id="fill"></div></div>
+  <pre id="out">Result will appear here.</pre>
+
+  <p class="meta" id="meta">Loading node info...</p>
+
+  <script>
+    document.getElementById('go').onclick = async () => {
+      const body = {
+        resumeText: document.getElementById('resume').value,
+        jobText: document.getElementById('job').value
+      };
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        document.getElementById('fill').style.width = data.score + '%';
+        document.getElementById('out').textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        document.getElementById('out').textContent = 'Request failed: ' + e;
+      }
+    };
+
+    (async () => {
+      try {
+        const web = await (await fetch('/node-info')).text();
+        const api = await (await fetch('/api/info')).json();
+        document.getElementById('meta').textContent =
+          web.trim() + ' | API answered from: ' + api.backend;
+      } catch (e) {
+        document.getElementById('meta').textContent = 'Node info unavailable (running without nginx?)';
+      }
+    })();
+  </script>
+</body>
+</html>

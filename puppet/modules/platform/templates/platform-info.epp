@@ -1,0 +1,6 @@
+<%- | String $role, String $hostname, String $os, Integer $memory_mb | -%>
+# Managed by Puppet - manual edits will be reverted
+Role      : <%= $role %>
+Hostname  : <%= $hostname %>
+OS        : <%= $os %>
+Memory MB : <%= $memory_mb %>

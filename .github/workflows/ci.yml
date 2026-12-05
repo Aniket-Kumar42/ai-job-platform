@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format check (run "terraform fmt -recursive" locally if this fails)
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  puppet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+      - run: gem install puppet puppet-lint
+      - name: Validate manifests and functions
+        run: puppet parser validate puppet/manifests/site.pp $(find puppet/modules -name '*.pp')
+      - name: Validate templates
+        run: puppet epp validate $(find puppet/modules -name '*.epp')
+      - name: Lint
+        run: puppet-lint --no-140chars-check puppet/modules puppet/manifests
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t aijp-backend app/backend
+      - run: docker build -t aijp-puppet-node docker/puppet-node
